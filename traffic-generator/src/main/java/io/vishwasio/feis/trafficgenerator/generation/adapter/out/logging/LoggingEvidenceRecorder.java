@@ -8,7 +8,6 @@ import io.vishwasio.feis.trafficgenerator.generation.domain.event.ProcessingAtte
 import io.vishwasio.feis.trafficgenerator.generation.port.out.EvidenceRecorder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import static net.logstash.logback.argument.StructuredArguments.kv;
 
@@ -17,7 +16,7 @@ import static net.logstash.logback.argument.StructuredArguments.kv;
  * structured JSON log entry to the dedicated "evidence" logger (routed
  * to {@code logs/evidence.log} by logback-spring.xml).
  */
-@Component
+
 public class LoggingEvidenceRecorder implements EvidenceRecorder {
 
     private static final Logger log = LoggerFactory.getLogger("evidence");
