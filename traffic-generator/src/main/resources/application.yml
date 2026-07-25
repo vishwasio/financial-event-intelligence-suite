@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: traffic-generator
+  datasource:
+    url: jdbc:postgresql://localhost:5432/feis
+    username: feis
+    password: feis
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+
+server:
+  port: 8081
