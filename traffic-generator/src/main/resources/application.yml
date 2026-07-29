@@ -5,6 +5,11 @@ spring:
     url: jdbc:postgresql://localhost:5432/feis
     username: feis
     password: feis
+  kafka:
+    bootstrap-servers: localhost:9094
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
   jpa:
     hibernate:
       ddl-auto: validate
