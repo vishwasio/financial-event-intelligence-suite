@@ -5,6 +5,8 @@ import io.vishwasio.feis.trafficgenerator.generation.domain.event.CustomerCreate
 import io.vishwasio.feis.trafficgenerator.generation.domain.event.GenerationEvent;
 import io.vishwasio.feis.trafficgenerator.generation.domain.event.PaymentRequestCreated;
 import io.vishwasio.feis.trafficgenerator.generation.domain.event.ProcessingAttemptRecorded;
+import io.vishwasio.feis.trafficgenerator.generation.domain.PaymentRequestStatus;
+import io.vishwasio.feis.trafficgenerator.generation.domain.event.PaymentRequestStatusChanged;
 import io.vishwasio.feis.trafficgenerator.generation.port.out.EvidenceRecorder;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,6 +54,14 @@ public class PostgresEvidenceRecorder implements EvidenceRecorder {
                     e.attempt().hop().name(), e.attempt().outcome().name(),
                     e.attempt().failureReason() != null ? e.attempt().failureReason().name() : null,
                     e.attempt().occurredAt()));
+            case PaymentRequestStatusChanged e -> {
+                PaymentRequestEntity entity = paymentRequestRepository.findById(e.paymentRequestId().value())
+                    .orElseThrow();
+                entity.updateStatus(e.status().name(),
+                    e.status() == PaymentRequestStatus.SETTLED ? e.occurredAt() : null);
+                paymentRequestRepository.save(entity);
+            }
+
         }
     }
 }
