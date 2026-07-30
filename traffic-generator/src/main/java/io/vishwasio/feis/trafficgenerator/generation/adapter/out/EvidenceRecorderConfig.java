@@ -5,6 +5,8 @@ import io.vishwasio.feis.trafficgenerator.generation.adapter.out.kafka.KafkaEvid
 import io.vishwasio.feis.trafficgenerator.generation.adapter.out.logging.LoggingEvidenceRecorder;
 import io.vishwasio.feis.trafficgenerator.generation.adapter.out.otel.OtelEvidenceRecorder;
 import io.vishwasio.feis.trafficgenerator.generation.adapter.out.postgres.*;
+import io.vishwasio.feis.trafficgenerator.generation.application.TrafficGenerationService;
+import io.vishwasio.feis.trafficgenerator.generation.port.in.GenerateTrafficUseCase;
 import io.vishwasio.feis.trafficgenerator.generation.port.out.EvidenceRecorder;
 import io.vishwasio.feis.trafficgenerator.generation.port.out.EvidenceStore;
 import org.springframework.context.annotation.Bean;
@@ -47,5 +49,11 @@ public class EvidenceRecorderConfig {
                                        ProcessingAttemptJpaRepository processingAttemptRepository) {
         return new PostgresEvidenceStore(processingAttemptRepository, paymentRequestRepository,
             bankAccountRepository, customerRepository);
+    }
+
+    @Bean
+    public GenerateTrafficUseCase generateTrafficUseCase(EvidenceRecorder evidenceRecorder,
+                                                         EvidenceStore evidenceStore) {
+        return new TrafficGenerationService(evidenceRecorder, evidenceStore);
     }
 }
