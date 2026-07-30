@@ -12,7 +12,8 @@ import java.time.Instant;
  * consumer until handled.
  */
 public sealed interface GenerationEvent
-    permits CustomerCreated, BankAccountCreated, PaymentRequestCreated, ProcessingAttemptRecorded {
+    permits CustomerCreated, BankAccountCreated, PaymentRequestCreated, ProcessingAttemptRecorded,
+            PaymentRequestStatusChanged {
 
     Instant occurredAt();
 }

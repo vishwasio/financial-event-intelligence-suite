@@ -12,6 +12,7 @@ import io.vishwasio.feis.trafficgenerator.generation.domain.event.BankAccountCre
 import io.vishwasio.feis.trafficgenerator.generation.domain.event.CustomerCreated;
 import io.vishwasio.feis.trafficgenerator.generation.domain.event.PaymentRequestCreated;
 import io.vishwasio.feis.trafficgenerator.generation.domain.event.ProcessingAttemptRecorded;
+import io.vishwasio.feis.trafficgenerator.generation.domain.event.PaymentRequestStatusChanged;
 import io.vishwasio.feis.trafficgenerator.generation.port.in.GenerateTrafficUseCase;
 import io.vishwasio.feis.trafficgenerator.generation.port.in.GenerationCommand;
 import io.vishwasio.feis.trafficgenerator.generation.port.in.GenerationResult;
@@ -129,5 +130,7 @@ public class TrafficGenerationService implements GenerateTrafficUseCase {
             request.recordAttempt(attempt);
             evidenceRecorder.record(new ProcessingAttemptRecorded(request.id(), attempt));
         }
+
+        evidenceRecorder.record(new PaymentRequestStatusChanged(request.id(), request.status(), Instant.now()));
     }
 }

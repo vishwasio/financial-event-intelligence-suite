@@ -55,4 +55,9 @@ public class PaymentRequestEntity {
     public UUID getId() {
         return id;
     }
+
+    public void updateStatus(String status, Instant settledAt) {
+        this.status = status;
+        this.settledAt = settledAt;
+    }
 }

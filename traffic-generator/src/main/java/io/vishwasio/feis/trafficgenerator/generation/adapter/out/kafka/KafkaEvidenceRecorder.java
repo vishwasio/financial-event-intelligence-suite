@@ -5,6 +5,7 @@ import io.vishwasio.feis.trafficgenerator.generation.domain.event.CustomerCreate
 import io.vishwasio.feis.trafficgenerator.generation.domain.event.GenerationEvent;
 import io.vishwasio.feis.trafficgenerator.generation.domain.event.PaymentRequestCreated;
 import io.vishwasio.feis.trafficgenerator.generation.domain.event.ProcessingAttemptRecorded;
+import io.vishwasio.feis.trafficgenerator.generation.domain.event.PaymentRequestStatusChanged;
 import io.vishwasio.feis.trafficgenerator.generation.port.out.EvidenceRecorder;
 import org.springframework.kafka.core.KafkaTemplate;
 import tools.jackson.databind.ObjectMapper;
@@ -35,6 +36,7 @@ public class KafkaEvidenceRecorder implements EvidenceRecorder {
             case BankAccountCreated e -> e.bankAccountId().value().toString();
             case PaymentRequestCreated e -> e.paymentRequestId().value().toString();
             case ProcessingAttemptRecorded e -> e.paymentRequestId().value().toString();
+            case PaymentRequestStatusChanged e -> e.paymentRequestId().value().toString();
         };
 
         String eventType = event.getClass().getSimpleName();

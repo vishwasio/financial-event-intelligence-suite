@@ -7,6 +7,7 @@ import io.vishwasio.feis.trafficgenerator.generation.domain.event.CustomerCreate
 import io.vishwasio.feis.trafficgenerator.generation.domain.event.GenerationEvent;
 import io.vishwasio.feis.trafficgenerator.generation.domain.event.PaymentRequestCreated;
 import io.vishwasio.feis.trafficgenerator.generation.domain.event.ProcessingAttemptRecorded;
+import io.vishwasio.feis.trafficgenerator.generation.domain.event.PaymentRequestStatusChanged;
 import io.vishwasio.feis.trafficgenerator.generation.port.out.EvidenceRecorder;
 
 /**
@@ -51,6 +52,10 @@ public class OtelEvidenceRecorder implements EvidenceRecorder {
                     if (e.attempt().failureReason() != null) {
                         span.setAttribute("failureReason", e.attempt().failureReason().name());
                     }
+                }
+                case PaymentRequestStatusChanged e -> {
+                    span.setAttribute("paymentRequestId", e.paymentRequestId().value().toString());
+                    span.setAttribute("status", e.status().name());
                 }
             }
         } finally {

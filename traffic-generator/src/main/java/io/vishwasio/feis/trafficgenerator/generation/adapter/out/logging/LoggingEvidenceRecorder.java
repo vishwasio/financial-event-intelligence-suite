@@ -5,6 +5,7 @@ import io.vishwasio.feis.trafficgenerator.generation.domain.event.CustomerCreate
 import io.vishwasio.feis.trafficgenerator.generation.domain.event.GenerationEvent;
 import io.vishwasio.feis.trafficgenerator.generation.domain.event.PaymentRequestCreated;
 import io.vishwasio.feis.trafficgenerator.generation.domain.event.ProcessingAttemptRecorded;
+import io.vishwasio.feis.trafficgenerator.generation.domain.event.PaymentRequestStatusChanged;
 import io.vishwasio.feis.trafficgenerator.generation.port.out.EvidenceRecorder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -53,6 +54,12 @@ public class LoggingEvidenceRecorder implements EvidenceRecorder {
                 kv("outcome", e.attempt().outcome()),
                 kv("failureReason", e.attempt().failureReason()),
                 kv("occurredAt", e.occurredAt()));
+            case PaymentRequestStatusChanged e -> log.info("payment request status changed",
+                kv("eventType", "PaymentRequestStatusChanged"),
+                kv("paymentRequestId", e.paymentRequestId().value()),
+                kv("status", e.status()),
+                kv("occurredAt", e.occurredAt()));
+
         }
     }
 }
