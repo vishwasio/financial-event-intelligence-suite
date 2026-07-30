@@ -4,12 +4,9 @@ import io.opentelemetry.api.trace.Tracer;
 import io.vishwasio.feis.trafficgenerator.generation.adapter.out.kafka.KafkaEvidenceRecorder;
 import io.vishwasio.feis.trafficgenerator.generation.adapter.out.logging.LoggingEvidenceRecorder;
 import io.vishwasio.feis.trafficgenerator.generation.adapter.out.otel.OtelEvidenceRecorder;
-import io.vishwasio.feis.trafficgenerator.generation.adapter.out.postgres.BankAccountJpaRepository;
-import io.vishwasio.feis.trafficgenerator.generation.adapter.out.postgres.CustomerJpaRepository;
-import io.vishwasio.feis.trafficgenerator.generation.adapter.out.postgres.PaymentRequestJpaRepository;
-import io.vishwasio.feis.trafficgenerator.generation.adapter.out.postgres.PostgresEvidenceRecorder;
-import io.vishwasio.feis.trafficgenerator.generation.adapter.out.postgres.ProcessingAttemptJpaRepository;
+import io.vishwasio.feis.trafficgenerator.generation.adapter.out.postgres.*;
 import io.vishwasio.feis.trafficgenerator.generation.port.out.EvidenceRecorder;
+import io.vishwasio.feis.trafficgenerator.generation.port.out.EvidenceStore;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -41,5 +38,14 @@ public class EvidenceRecorderConfig {
             new KafkaEvidenceRecorder(kafkaTemplate, objectMapper),
             new OtelEvidenceRecorder(tracer)
         ));
+    }
+
+    @Bean
+    public EvidenceStore evidenceStore(CustomerJpaRepository customerRepository,
+                                       BankAccountJpaRepository bankAccountRepository,
+                                       PaymentRequestJpaRepository paymentRequestRepository,
+                                       ProcessingAttemptJpaRepository processingAttemptRepository) {
+        return new PostgresEvidenceStore(processingAttemptRepository, paymentRequestRepository,
+            bankAccountRepository, customerRepository);
     }
 }
