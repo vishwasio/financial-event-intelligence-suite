@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: financial-event-intelligence
+  datasource:
+    url: jdbc:postgresql://localhost:5432/feis
+    username: feis
+    password: feis
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+
+server:
+  port: 8082
