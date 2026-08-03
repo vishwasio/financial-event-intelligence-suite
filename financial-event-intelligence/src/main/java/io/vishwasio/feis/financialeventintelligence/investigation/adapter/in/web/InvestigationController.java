@@ -32,7 +32,7 @@ public class InvestigationController {
     }
 
     @GetMapping("/{id}")
-    public InvestigationResponse get(@PathVariable String id) {
+    public InvestigationResponse get(@PathVariable("id") String id) {
         InvestigationId investigationId = InvestigationId.of(UUID.fromString(id));
         InvestigationSnapshot snapshot = useCase.getSnapshot(investigationId);
         return InvestigationResponse.from(snapshot);
