@@ -2,6 +2,10 @@ package io.vishwasio.feis.financialeventintelligence.investigation.application;
 
 import io.vishwasio.feis.financialeventintelligence.analysis.AnalysisResult;
 import io.vishwasio.feis.financialeventintelligence.analysis.TransactionAnalyzer;
+import io.vishwasio.feis.financialeventintelligence.conversation.Conversation;
+import io.vishwasio.feis.financialeventintelligence.conversation.Message;
+import io.vishwasio.feis.financialeventintelligence.conversation.port.out.AiReportGenerator;
+import io.vishwasio.feis.financialeventintelligence.conversation.port.out.ConversationRepository;
 import io.vishwasio.feis.financialeventintelligence.evidence.EvidenceCollector;
 import io.vishwasio.feis.financialeventintelligence.evidence.EvidenceGraph;
 import io.vishwasio.feis.financialeventintelligence.investigation.Investigation;
@@ -14,27 +18,26 @@ import io.vishwasio.feis.financialeventintelligence.knowledgemodel.Investigation
 import io.vishwasio.feis.financialeventintelligence.knowledgemodel.KnowledgeModel;
 import io.vishwasio.feis.financialeventintelligence.knowledgemodel.port.out.InvestigationSnapshotRepository;
 
-/**
- * Implements the deterministic investigation pipeline from the spec:
- * Resolve Subject -> Collect Evidence -> Build Evidence Graph ->
- * Analyze Evidence -> Generate Findings -> Compute Facts -> Generate
- * Verdict -> Build Knowledge Model -> Create Investigation Snapshot.
- * AI Analysis / Conversation Ready are separate concerns (Milestone 9).
- */
 public class InvestigationService implements ConductInvestigationUseCase {
 
     private final EvidenceCollector evidenceCollector;
     private final TransactionAnalyzer analyzer;
     private final InvestigationRepository investigationRepository;
     private final InvestigationSnapshotRepository snapshotRepository;
+    private final AiReportGenerator aiReportGenerator;
+    private final ConversationRepository conversationRepository;
 
     public InvestigationService(EvidenceCollector evidenceCollector, TransactionAnalyzer analyzer,
                                 InvestigationRepository investigationRepository,
-                                InvestigationSnapshotRepository snapshotRepository) {
+                                InvestigationSnapshotRepository snapshotRepository,
+                                AiReportGenerator aiReportGenerator,
+                                ConversationRepository conversationRepository) {
         this.evidenceCollector = evidenceCollector;
         this.analyzer = analyzer;
         this.investigationRepository = investigationRepository;
         this.snapshotRepository = snapshotRepository;
+        this.aiReportGenerator = aiReportGenerator;
+        this.conversationRepository = conversationRepository;
     }
 
     @Override
@@ -52,6 +55,11 @@ public class InvestigationService implements ConductInvestigationUseCase {
 
         InvestigationSnapshot snapshot = InvestigationSnapshot.create(investigation.id(), knowledgeModel);
         snapshotRepository.save(snapshot);
+
+        Message report = aiReportGenerator.generateReport(knowledgeModel);
+        Conversation conversation = Conversation.start(investigation.id());
+        conversation.addMessage(report);
+        conversationRepository.save(conversation);
 
         return snapshot;
     }
