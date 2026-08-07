@@ -13,6 +13,13 @@ import io.vishwasio.feis.financialeventintelligence.knowledgemodel.Investigation
 import io.vishwasio.feis.financialeventintelligence.knowledgemodel.port.out.InvestigationSnapshotRepository;
 import org.junit.jupiter.api.Test;
 
+import io.vishwasio.feis.financialeventintelligence.conversation.Conversation;
+import io.vishwasio.feis.financialeventintelligence.conversation.Message;
+import io.vishwasio.feis.financialeventintelligence.conversation.MessageRole;
+import io.vishwasio.feis.financialeventintelligence.conversation.port.out.AiReportGenerator;
+import io.vishwasio.feis.financialeventintelligence.conversation.port.out.ConversationRepository;
+import java.util.List;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.HashMap;
@@ -33,6 +40,18 @@ class InvestigationServiceTest {
         public Optional<Investigation> findById(InvestigationId id) { return Optional.ofNullable(investigations.get(id)); }
     };
 
+    private final Map<InvestigationId, Conversation> conversations = new HashMap<>();
+
+    private final AiReportGenerator aiReportGenerator = knowledgeModel ->
+        Message.of(MessageRole.AI, "Test report: " + knowledgeModel.summary(), List.of());
+
+    private final ConversationRepository conversationRepository = new ConversationRepository() {
+        public void save(Conversation c) { conversations.put(c.investigationId(), c); }
+        public Optional<Conversation> findByInvestigationId(InvestigationId id) {
+            return Optional.ofNullable(conversations.get(id));
+        }
+    };
+
     private final InvestigationSnapshotRepository snapshotRepository = new InvestigationSnapshotRepository() {
         public void save(InvestigationSnapshot s) { snapshots.put(s.investigationId(), s); }
         public Optional<InvestigationSnapshot> findByInvestigationId(InvestigationId id) {
@@ -49,7 +68,8 @@ class InvestigationServiceTest {
 
         InvestigationService service = new InvestigationService(
             reference -> EvidenceGraph.of(List.of(evidence)),
-            new TransactionAnalyzer(), investigationRepository, snapshotRepository);
+            new TransactionAnalyzer(), investigationRepository, snapshotRepository,
+            aiReportGenerator, conversationRepository);
 
         InvestigationSnapshot snapshot = service.conduct(
             new ConductInvestigationCommand(SubjectType.TRANSACTION, paymentRequestId.toString()));
@@ -68,12 +88,34 @@ class InvestigationServiceTest {
 
         InvestigationService service = new InvestigationService(
             reference -> EvidenceGraph.of(List.of(evidence)),
-            new TransactionAnalyzer(), investigationRepository, snapshotRepository);
+            new TransactionAnalyzer(), investigationRepository, snapshotRepository,
+            aiReportGenerator, conversationRepository);
 
         InvestigationSnapshot created = service.conduct(
             new ConductInvestigationCommand(SubjectType.TRANSACTION, paymentRequestId.toString()));
         InvestigationSnapshot retrieved = service.getSnapshot(created.investigationId());
 
         assertThat(retrieved).isEqualTo(created);
+    }
+
+    @Test
+    void conduct_createsConversationWithAiReport() {
+        UUID paymentRequestId = UUID.randomUUID();
+        PaymentRequestEvidence evidence = new PaymentRequestEvidence(EvidenceId.generate(), paymentRequestId,
+            UUID.randomUUID(), UUID.randomUUID(), BigDecimal.TEN, "USD", "SETTLED",
+            Instant.now(), Instant.now());
+
+        InvestigationService service = new InvestigationService(
+            reference -> EvidenceGraph.of(List.of(evidence)),
+            new TransactionAnalyzer(), investigationRepository, snapshotRepository,
+            aiReportGenerator, conversationRepository);
+
+        InvestigationSnapshot snapshot = service.conduct(
+            new ConductInvestigationCommand(SubjectType.TRANSACTION, paymentRequestId.toString()));
+
+        Conversation conversation = conversations.get(snapshot.investigationId());
+        assertThat(conversation).isNotNull();
+        assertThat(conversation.messages()).hasSize(1);
+        assertThat(conversation.messages().get(0).role().name()).isEqualTo("AI");
     }
 }
