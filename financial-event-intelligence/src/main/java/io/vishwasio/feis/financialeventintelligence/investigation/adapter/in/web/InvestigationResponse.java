@@ -1,13 +1,14 @@
 package io.vishwasio.feis.financialeventintelligence.investigation.adapter.in.web;
 
-import io.vishwasio.feis.financialeventintelligence.knowledgemodel.InvestigationSnapshot;
+import io.vishwasio.feis.financialeventintelligence.investigation.port.in.InvestigationOutcome;
 
-public record InvestigationResponse(String investigationId, String summary, String verdict) {
+public record InvestigationResponse(String investigationId, String summary, String verdict, String report) {
 
-    public static InvestigationResponse from(InvestigationSnapshot snapshot) {
+    public static InvestigationResponse from(InvestigationOutcome outcome) {
         return new InvestigationResponse(
-            snapshot.investigationId().value().toString(),
-            snapshot.knowledgeModel().summary(),
-            snapshot.knowledgeModel().verdict().outcome().name());
+            outcome.snapshot().investigationId().value().toString(),
+            outcome.snapshot().knowledgeModel().summary(),
+            outcome.snapshot().knowledgeModel().verdict().outcome().name(),
+            outcome.report());
     }
 }
