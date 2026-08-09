@@ -11,6 +11,7 @@ import io.vishwasio.feis.financialeventintelligence.evidence.EvidenceCollector;
 import io.vishwasio.feis.financialeventintelligence.evidence.EvidenceGraph;
 import io.vishwasio.feis.financialeventintelligence.investigation.Investigation;
 import io.vishwasio.feis.financialeventintelligence.investigation.InvestigationId;
+import io.vishwasio.feis.financialeventintelligence.investigation.InvestigationNotFoundException;
 import io.vishwasio.feis.financialeventintelligence.investigation.Subject;
 import io.vishwasio.feis.financialeventintelligence.investigation.port.in.AskFollowUpQuestionCommand;
 import io.vishwasio.feis.financialeventintelligence.investigation.port.in.ConductInvestigationCommand;
@@ -72,7 +73,7 @@ public class InvestigationService implements ConductInvestigationUseCase {
     @Override
     public InvestigationOutcome getSnapshot(InvestigationId investigationId) {
         InvestigationSnapshot snapshot = snapshotRepository.findByInvestigationId(investigationId)
-            .orElseThrow(() -> new IllegalArgumentException(
+            .orElseThrow(() -> new InvestigationNotFoundException(
                 "No snapshot found for investigation " + investigationId));
 
         String report = conversationRepository.findByInvestigationId(investigationId)
@@ -88,11 +89,11 @@ public class InvestigationService implements ConductInvestigationUseCase {
     @Override
     public Message askFollowUp(AskFollowUpQuestionCommand command) {
         InvestigationSnapshot snapshot = snapshotRepository.findByInvestigationId(command.investigationId())
-            .orElseThrow(() -> new IllegalArgumentException(
+            .orElseThrow(() -> new InvestigationNotFoundException(
                 "No snapshot found for investigation " + command.investigationId()));
 
         Conversation conversation = conversationRepository.findByInvestigationId(command.investigationId())
-            .orElseThrow(() -> new IllegalStateException(
+            .orElseThrow(() -> new InvestigationNotFoundException(
                 "No conversation found for investigation " + command.investigationId()));
 
         Message answer = aiReportGenerator.answerFollowUp(snapshot.knowledgeModel(),
