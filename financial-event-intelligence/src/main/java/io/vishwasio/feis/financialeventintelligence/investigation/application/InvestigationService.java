@@ -4,6 +4,7 @@ import io.vishwasio.feis.financialeventintelligence.analysis.AnalysisResult;
 import io.vishwasio.feis.financialeventintelligence.analysis.TransactionAnalyzer;
 import io.vishwasio.feis.financialeventintelligence.conversation.Conversation;
 import io.vishwasio.feis.financialeventintelligence.conversation.Message;
+import io.vishwasio.feis.financialeventintelligence.conversation.MessageRole;
 import io.vishwasio.feis.financialeventintelligence.conversation.port.out.AiReportGenerator;
 import io.vishwasio.feis.financialeventintelligence.conversation.port.out.ConversationRepository;
 import io.vishwasio.feis.financialeventintelligence.evidence.EvidenceCollector;
@@ -11,12 +12,16 @@ import io.vishwasio.feis.financialeventintelligence.evidence.EvidenceGraph;
 import io.vishwasio.feis.financialeventintelligence.investigation.Investigation;
 import io.vishwasio.feis.financialeventintelligence.investigation.InvestigationId;
 import io.vishwasio.feis.financialeventintelligence.investigation.Subject;
+import io.vishwasio.feis.financialeventintelligence.investigation.port.in.AskFollowUpQuestionCommand;
 import io.vishwasio.feis.financialeventintelligence.investigation.port.in.ConductInvestigationCommand;
 import io.vishwasio.feis.financialeventintelligence.investigation.port.in.ConductInvestigationUseCase;
+import io.vishwasio.feis.financialeventintelligence.investigation.port.in.InvestigationOutcome;
 import io.vishwasio.feis.financialeventintelligence.investigation.port.out.InvestigationRepository;
 import io.vishwasio.feis.financialeventintelligence.knowledgemodel.InvestigationSnapshot;
 import io.vishwasio.feis.financialeventintelligence.knowledgemodel.KnowledgeModel;
 import io.vishwasio.feis.financialeventintelligence.knowledgemodel.port.out.InvestigationSnapshotRepository;
+
+import java.util.List;
 
 public class InvestigationService implements ConductInvestigationUseCase {
 
@@ -41,7 +46,7 @@ public class InvestigationService implements ConductInvestigationUseCase {
     }
 
     @Override
-    public InvestigationSnapshot conduct(ConductInvestigationCommand command) {
+    public InvestigationOutcome conduct(ConductInvestigationCommand command) {
         Subject subject = Subject.of(command.subjectType(), command.subjectReference());
         Investigation investigation = Investigation.initiate(subject);
         investigation.markInProgress();
@@ -61,13 +66,43 @@ public class InvestigationService implements ConductInvestigationUseCase {
         conversation.addMessage(report);
         conversationRepository.save(conversation);
 
-        return snapshot;
+        return new InvestigationOutcome(snapshot, report.content());
     }
 
     @Override
-    public InvestigationSnapshot getSnapshot(InvestigationId investigationId) {
-        return snapshotRepository.findByInvestigationId(investigationId)
+    public InvestigationOutcome getSnapshot(InvestigationId investigationId) {
+        InvestigationSnapshot snapshot = snapshotRepository.findByInvestigationId(investigationId)
             .orElseThrow(() -> new IllegalArgumentException(
                 "No snapshot found for investigation " + investigationId));
+
+        String report = conversationRepository.findByInvestigationId(investigationId)
+            .flatMap(conversation -> conversation.messages().stream()
+                .filter(m -> m.role() == MessageRole.AI)
+                .findFirst())
+            .map(Message::content)
+            .orElse(snapshot.knowledgeModel().summary());
+
+        return new InvestigationOutcome(snapshot, report);
+    }
+
+    @Override
+    public Message askFollowUp(AskFollowUpQuestionCommand command) {
+        InvestigationSnapshot snapshot = snapshotRepository.findByInvestigationId(command.investigationId())
+            .orElseThrow(() -> new IllegalArgumentException(
+                "No snapshot found for investigation " + command.investigationId()));
+
+        Conversation conversation = conversationRepository.findByInvestigationId(command.investigationId())
+            .orElseThrow(() -> new IllegalStateException(
+                "No conversation found for investigation " + command.investigationId()));
+
+        Message answer = aiReportGenerator.answerFollowUp(snapshot.knowledgeModel(),
+            conversation.messages(), command.question());
+
+        Message engineerQuestion = Message.of(MessageRole.ENGINEER, command.question(), List.of());
+        conversation.addMessage(engineerQuestion);
+        conversation.addMessage(answer);
+        conversationRepository.save(conversation);
+
+        return answer;
     }
 }

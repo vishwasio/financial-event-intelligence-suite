@@ -77,4 +77,29 @@ public class SpringAiReportGenerator implements AiReportGenerator {
 
         return sb.toString();
     }
+
+    @Override
+    public Message answerFollowUp(KnowledgeModel knowledgeModel, List<Message> conversationHistory,
+                                  String question) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(buildPrompt(knowledgeModel));
+        sb.append("\n\nConversation so far:\n");
+        for (Message message : conversationHistory) {
+            sb.append(message.role()).append(": ").append(message.content()).append("\n");
+        }
+        sb.append("\nEngineer's follow-up question: ").append(question);
+        sb.append("\n\nAnswer using only the summary, findings, facts, and verdict above. ")
+            .append("Do not invent new information.");
+
+        String response = chatClient.prompt()
+            .user(sb.toString())
+            .call()
+            .content();
+
+        List<Citation> citations = knowledgeModel.evidenceReferences().stream()
+            .map(Citation::new)
+            .toList();
+
+        return Message.of(MessageRole.AI, response, citations);
+    }
 }
